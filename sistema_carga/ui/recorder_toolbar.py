@@ -101,9 +101,12 @@ class VentanaGrabador(tk.Toplevel):
         if not seleccion:
             return
         indice = seleccion[0]
+        nuevo_indice = indice + direccion
+        if not (0 <= nuevo_indice < len(self.recorder.obtener_pasos())):
+            return
         self.recorder.mover_paso(indice, direccion)
         self._refrescar_lista()
-        self.lista_pasos.selection_set(indice + direccion)
+        self.lista_pasos.selection_set(nuevo_indice)
 
     def _subir_seleccionado(self):
         self._mover_seleccionado(-1)
