@@ -97,3 +97,50 @@ def test_reproducir_pasa_la_fila_de_inicio_elegida_al_player(monkeypatch):
         assert recibido["fila_inicio"] == 3
     finally:
         root.destroy()
+
+
+def test_error_en_hilo_de_reproduccion_se_reporta_en_la_cola_de_log(monkeypatch):
+    class PlayerQueRevienta:
+        def __init__(self, pasos, excel_path, fila_inicio, dry, log):
+            pass
+
+        def reproducir(self):
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(run_dialog, "Player", PlayerQueRevienta)
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = run_dialog.VentanaEjecutar(root, _categoria())
+        ventana.excel_path = "datos.xlsx"
+        ventana.previsualizado = True
+        ventana._reproducir()
+        ventana.hilo.join(timeout=2)
+
+        assert not ventana.hilo.is_alive()
+        ventana._procesar_cola()
+        contenido = ventana.log.get("1.0", "end")
+        assert "boom" in contenido
+    finally:
+        root.destroy()
+
+
+def test_previsualizar_excel_sin_filas_muestra_aviso_y_no_habilita_reproducir(monkeypatch):
+    avisos = []
+    df_vacio = pd.DataFrame(columns=["Marca"])
+    monkeypatch.setattr(run_dialog, "leer_dataframe", lambda path: df_vacio)
+    monkeypatch.setattr(run_dialog.messagebox, "showwarning", lambda titulo, msg: avisos.append(msg))
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = run_dialog.VentanaEjecutar(root, _categoria())
+        ventana.excel_path = "datos.xlsx"
+        ventana._previsualizar()
+
+        assert avisos
+        assert ventana.previsualizado is False
+        assert str(ventana.boton_reproducir.cget("state")) == "disabled"
+    finally:
+        root.destroy()

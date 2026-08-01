@@ -93,6 +93,9 @@ class VentanaEjecutar(tk.Toplevel):
 
     def _previsualizar(self):
         df = leer_dataframe(self.excel_path)
+        if df.empty:
+            messagebox.showwarning("Sin datos", "El Excel elegido no tiene filas de datos.")
+            return
         primera_fila = {col: df.loc[0, col] for col in df.columns}
         textos = previsualizar_fila(self.categoria.pasos, primera_fila)
 
@@ -124,7 +127,13 @@ class VentanaEjecutar(tk.Toplevel):
             messagebox.showerror("Error", str(e))
             return
 
-        self.hilo = threading.Thread(target=self.player.reproducir, daemon=True)
+        def _correr():
+            try:
+                self.player.reproducir()
+            except Exception as e:
+                self._encolar(f"❌ Error: {e}")
+
+        self.hilo = threading.Thread(target=_correr, daemon=True)
         self.hilo.start()
 
     def _pausar_reanudar(self):
