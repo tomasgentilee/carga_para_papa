@@ -14,10 +14,20 @@ def _crear_excel(tmp_path, filas):
     return path
 
 
-def test_leer_dataframe_normaliza_decimales_con_coma(tmp_path):
+def test_leer_dataframe_no_mangla_codigos_alfanumericos_o_con_ceros_a_la_izquierda(tmp_path):
+    path = _crear_excel(tmp_path, [
+        {"Item no.": "007"},
+        {"Item no.": "ACME-X"},
+        {"Item no.": "0123"},
+    ])
+    df = leer_dataframe(path)
+    assert list(df["Item no."]) == ["007", "ACME-X", "0123"]
+
+
+def test_leer_dataframe_no_normaliza_texto_deja_la_normalizacion_para_resolver_placeholders(tmp_path):
     path = _crear_excel(tmp_path, [{"FOB": "1.234,56", "Marca": "ACME"}])
     df = leer_dataframe(path)
-    assert df.loc[0, "FOB"] == 1234.56
+    assert df.loc[0, "FOB"] == "1.234,56"
 
 
 def test_columnas_disponibles_devuelve_encabezados(tmp_path):

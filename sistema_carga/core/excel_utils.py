@@ -4,17 +4,11 @@ from typing import Dict, List
 
 import pandas as pd
 
-from .steps import normalize_decimal_like, resolver_placeholders
+from .steps import resolver_placeholders
 
 
 def leer_dataframe(excel_path, sheet=0) -> pd.DataFrame:
-    df = pd.read_excel(excel_path, sheet_name=sheet)
-    for col in df.columns:
-        # pandas >= 3.0 reads text columns as a dedicated StringDtype instead
-        # of `object`, so both are checked to normalize decimal-like strings.
-        if pd.api.types.is_object_dtype(df[col]) or pd.api.types.is_string_dtype(df[col]):
-            df[col] = df[col].apply(normalize_decimal_like)
-    return df
+    return pd.read_excel(excel_path, sheet_name=sheet)
 
 
 def columnas_disponibles(excel_path, sheet=0) -> List[str]:
