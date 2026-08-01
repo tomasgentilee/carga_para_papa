@@ -41,7 +41,9 @@ def format_value(value, fmt_spec: Optional[str]):
 def resolver_placeholders(texto: str, row_values: Dict) -> str:
     def repl(m):
         nombre, fmt = m.group(1), m.group(2)
-        valor = normalize_decimal_like(row_values.get(nombre, ""))
+        valor = row_values.get(nombre, "")
+        if fmt:
+            valor = normalize_decimal_like(valor)
         return format_value(valor, fmt)
 
     return PLACEHOLDER_RE.sub(repl, texto)

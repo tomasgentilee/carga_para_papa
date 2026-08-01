@@ -57,6 +57,11 @@ def test_resolver_placeholders_columna_faltante_queda_vacia():
     assert resolver_placeholders("{{Marca}}", {}) == ""
 
 
+def test_resolver_placeholders_sin_formato_no_normaliza_numeros():
+    assert resolver_placeholders("{{Item no.}}", {"Item no.": "007"}) == "007"
+    assert resolver_placeholders("{{Marca}}", {"Marca": "12345"}) == "12345"
+
+
 import pytest
 
 from sistema_carga.core.steps import run_action
