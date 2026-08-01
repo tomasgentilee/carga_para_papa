@@ -1,8 +1,8 @@
 """Estilos compartidos: fuente grande y botones grandes para accesibilidad."""
 from tkinter import ttk
 
-FUENTE_NORMAL = ("Segoe UI", 12)
-FUENTE_BOTON = ("Segoe UI", 12, "bold")
+FUENTE_NORMAL = ("Segoe UI", 14)
+FUENTE_BOTON = ("Segoe UI", 14, "bold")
 FUENTE_TITULO = ("Segoe UI", 16, "bold")
 
 
