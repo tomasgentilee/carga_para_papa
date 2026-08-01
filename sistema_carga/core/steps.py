@@ -2,9 +2,11 @@
 {{Columna:formato}}, normalización de valores decimales tipo "1.234,56",
 y formateo final del texto a tipear."""
 import re
-from typing import Dict, List, Optional, Tuple
+import time
+from typing import Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
+import pyautogui
 
 PLACEHOLDER_RE = re.compile(r"\{\{([^}:]+)(?::([^}]+))?\}\}")
 
@@ -54,3 +56,52 @@ def extract_placeholders(pasos: List[Dict]) -> List[Tuple[str, Optional[str]]]:
                 if clave not in seen:
                     seen.append(clave)
     return seen
+
+
+def run_action(action: Dict, row_values: Dict, dry: bool = False, log: Callable[[str], None] = print):
+    kind = action["action"]
+
+    if kind == "sleep":
+        secs = float(action.get("seconds", 0.2))
+        if dry:
+            log(f"[sleep {secs}s]")
+        else:
+            time.sleep(secs)
+        return
+
+    if kind == "key":
+        tecla = action["value"]
+        if dry:
+            log(f"[key {tecla}]")
+        else:
+            pyautogui.press(tecla)
+        return
+
+    if kind == "hotkey":
+        teclas = action["keys"]
+        if dry:
+            log(f"[hotkey {'+'.join(teclas)}]")
+        else:
+            pyautogui.hotkey(*teclas)
+        return
+
+    if kind == "type":
+        texto = resolver_placeholders(action["value"], row_values)
+        if dry:
+            log(f"[type] {texto!r}")
+        elif texto:
+            pyautogui.write(texto)
+        return
+
+    if kind == "click":
+        x = int(action.get("x", 0))
+        y = int(action.get("y", 0))
+        boton = action.get("button", "left")
+        clicks = int(action.get("clicks", 1))
+        if dry:
+            log(f"[click {boton} @{x},{y} x{clicks}]")
+        else:
+            pyautogui.click(x=x, y=y, button=boton, clicks=clicks)
+        return
+
+    raise ValueError(f"Acción desconocida: {kind}")

@@ -55,3 +55,62 @@ def test_resolver_placeholders_reemplaza_con_formato():
 
 def test_resolver_placeholders_columna_faltante_queda_vacia():
     assert resolver_placeholders("{{Marca}}", {}) == ""
+
+
+import pytest
+
+from sistema_carga.core.steps import run_action
+
+
+def test_run_action_type_dry_registra_log():
+    mensajes = []
+    run_action(
+        {"action": "type", "value": "{{FOB:.2f}}"},
+        {"FOB": "1.234,56"},
+        dry=True,
+        log=mensajes.append,
+    )
+    assert mensajes == ["[type] '1234.56'"]
+
+
+def test_run_action_type_real_llama_pyautogui_write(monkeypatch):
+    llamadas = []
+    monkeypatch.setattr("sistema_carga.core.steps.pyautogui.write", lambda texto: llamadas.append(texto))
+    run_action({"action": "type", "value": "{{Marca}}"}, {"Marca": "ACME"}, dry=False)
+    assert llamadas == ["ACME"]
+
+
+def test_run_action_key_real_llama_pyautogui_press(monkeypatch):
+    llamadas = []
+    monkeypatch.setattr("sistema_carga.core.steps.pyautogui.press", lambda tecla: llamadas.append(tecla))
+    run_action({"action": "key", "value": "tab"}, {}, dry=False)
+    assert llamadas == ["tab"]
+
+
+def test_run_action_hotkey_real_llama_pyautogui_hotkey(monkeypatch):
+    llamadas = []
+    monkeypatch.setattr("sistema_carga.core.steps.pyautogui.hotkey", lambda *teclas: llamadas.append(teclas))
+    run_action({"action": "hotkey", "keys": ["ctrl", "s"]}, {}, dry=False)
+    assert llamadas == [("ctrl", "s")]
+
+
+def test_run_action_click_real_llama_pyautogui_click(monkeypatch):
+    llamadas = []
+    monkeypatch.setattr(
+        "sistema_carga.core.steps.pyautogui.click",
+        lambda x, y, button, clicks: llamadas.append((x, y, button, clicks)),
+    )
+    run_action({"action": "click", "x": 10, "y": 20, "button": "right", "clicks": 2}, {}, dry=False)
+    assert llamadas == [(10, 20, "right", 2)]
+
+
+def test_run_action_sleep_real_duerme(monkeypatch):
+    dormidos = []
+    monkeypatch.setattr("sistema_carga.core.steps.time.sleep", lambda segundos: dormidos.append(segundos))
+    run_action({"action": "sleep", "seconds": 0.5}, {}, dry=False)
+    assert dormidos == [0.5]
+
+
+def test_run_action_accion_desconocida_lanza_error():
+    with pytest.raises(ValueError):
+        run_action({"action": "volar"}, {}, dry=False)
