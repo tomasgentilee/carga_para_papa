@@ -1,0 +1,31 @@
+{
+  "nombre": "Plateados",
+  "columnas_usadas": ["Quantity", "FOB", "PESO NETO", "Marca", "Item no."],
+  "pasos": [
+    {"action": "type", "value": "{{Quantity:.0f}}"},
+    {"action": "key", "value": "tab"},
+    {"action": "type", "value": "{{FOB:.2f}}"},
+    {"action": "key", "value": "tab"},
+    {"action": "type", "value": "{{PESO NETO:.2f}}"},
+    {"action": "key", "value": "tab"},
+    {"action": "key", "value": "tab"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "type", "value": "1"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "type", "value": "{{Marca}}"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "type", "value": "{{Item no.}}"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "key", "value": "enter"},
+    {"action": "sleep", "seconds": 1},
+    {"action": "key", "value": "enter"}
+  ]
+}
