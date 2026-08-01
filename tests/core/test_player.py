@@ -76,3 +76,15 @@ def test_pausar_y_reanudar_cambian_el_estado(tmp_path):
 
     player.reanudar()
     assert player.pausado is False
+
+
+def test_player_preserva_tipo_entero_en_columnas_todas_numericas(tmp_path):
+    path = _crear_excel(tmp_path, [{"Cantidad": 5, "Precio": 1.5}])
+    mensajes = []
+    pasos = [{"action": "type", "value": "{{Cantidad}}"}]
+    player = Player(pasos, path, dry=True, countdown=0, delay_entre_filas=0, log=mensajes.append)
+
+    player.reproducir()
+
+    assert any("'5'" in m for m in mensajes)
+    assert not any("'5.0'" in m for m in mensajes)

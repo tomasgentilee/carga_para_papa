@@ -70,12 +70,12 @@ class Player:
             self.log(f"Comenzamos en {self.countdown} segundos…")
             time.sleep(self.countdown)
 
-        for i, row in self.df.iterrows():
+        registros = self.df.to_dict("records")
+        for i, row_values in enumerate(registros):
             if self.abortado:
                 break
             self._esperar_si_pausado()
             idx = i + 1
-            row_values = {col: row[col] for col in self.df.columns}
 
             self.log(f"→ Fila {idx}/{total}")
             for paso in self.pasos:
