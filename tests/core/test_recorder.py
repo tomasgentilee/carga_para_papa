@@ -41,33 +41,51 @@ def test_mover_paso_respeta_limites():
         {"action": "key", "value": "tab"},
     ]
 
-def test_on_click_agrega_paso_de_click_izquierdo():
+def test_on_click_sin_armar_no_agrega_paso():
     recorder = GuiRecorder()
+    recorder._on_click(100, 200, mouse.Button.left, True)
+    assert recorder.obtener_pasos() == []
+
+def test_armar_siguiente_click_permite_grabar_el_proximo_click():
+    recorder = GuiRecorder()
+    recorder.armar_siguiente_click()
     recorder._on_click(100, 200, mouse.Button.left, True)
     assert recorder.obtener_pasos() == [{"action": "click", "x": 100, "y": 200, "button": "left", "clicks": 1}]
 
-def test_on_click_ignora_el_evento_de_soltar():
+def test_on_click_se_desarma_despues_de_grabar_un_click():
     recorder = GuiRecorder()
+    recorder.armar_siguiente_click()
+    recorder._on_click(100, 200, mouse.Button.left, True)
+    recorder._on_click(300, 400, mouse.Button.left, True)
+    assert recorder.obtener_pasos() == [{"action": "click", "x": 100, "y": 200, "button": "left", "clicks": 1}]
+
+def test_on_click_ignora_el_evento_de_soltar_aunque_este_armado():
+    recorder = GuiRecorder()
+    recorder.armar_siguiente_click()
     recorder._on_click(100, 200, mouse.Button.left, False)
     assert recorder.obtener_pasos() == []
+    assert recorder.armado is True
 
 def test_on_click_detecta_boton_derecho():
     recorder = GuiRecorder()
+    recorder.armar_siguiente_click()
     recorder._on_click(1, 2, mouse.Button.right, True)
     assert recorder.obtener_pasos()[0]["button"] == "right"
 
-def test_on_click_ignora_clicks_dentro_de_zona_marcada_como_propia():
+def test_on_click_grabado_avisa_por_callback():
     recorder = GuiRecorder()
-    recorder.debe_ignorar_click = lambda x, y: x < 500
-    recorder._on_click(100, 200, mouse.Button.left, True)
-    assert recorder.obtener_pasos() == []
+    avisos = []
+    recorder.on_click_grabado = lambda: avisos.append(True)
+    recorder.armar_siguiente_click()
+    recorder._on_click(1, 2, mouse.Button.left, True)
+    assert avisos == [True]
 
-
-def test_on_click_graba_clicks_fuera_de_zona_marcada_como_propia():
+def test_on_click_sin_armar_no_llama_callback():
     recorder = GuiRecorder()
-    recorder.debe_ignorar_click = lambda x, y: x < 500
-    recorder._on_click(600, 200, mouse.Button.left, True)
-    assert recorder.obtener_pasos() == [{"action": "click", "x": 600, "y": 200, "button": "left", "clicks": 1}]
+    avisos = []
+    recorder.on_click_grabado = lambda: avisos.append(True)
+    recorder._on_click(1, 2, mouse.Button.left, True)
+    assert avisos == []
 
 
 def test_descripcion_paso_para_cada_accion():

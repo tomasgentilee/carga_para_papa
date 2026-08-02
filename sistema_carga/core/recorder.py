@@ -8,9 +8,11 @@ class GuiRecorder:
     def __init__(self):
         self.pasos: List[Dict] = []
         self._mouse_listener: Optional[mouse.Listener] = None
-        # Permite que la UI marque zonas (p. ej. la propia ventana del
-        # grabador) donde los clicks no deben grabarse como pasos.
-        self.debe_ignorar_click: Optional[Callable[[int, int], bool]] = None
+        # Solo se graba el próximo click del mouse mientras armado sea True;
+        # se desarma automáticamente apenas se graba ese click. Así, operar
+        # la propia toolbar del grabador nunca agrega pasos de más.
+        self.armado = False
+        self.on_click_grabado: Optional[Callable[[], None]] = None
 
     def iniciar(self):
         self._mouse_listener = mouse.Listener(on_click=self._on_click)
@@ -21,17 +23,21 @@ class GuiRecorder:
             self._mouse_listener.stop()
             self._mouse_listener = None
 
+    def armar_siguiente_click(self):
+        self.armado = True
+
     def _on_click(self, x, y, button, pressed):
-        if not pressed:
+        if not pressed or not self.armado:
             return
-        if self.debe_ignorar_click and self.debe_ignorar_click(x, y):
-            return
+        self.armado = False
         boton = "left"
         if button == mouse.Button.right:
             boton = "right"
         elif button == mouse.Button.middle:
             boton = "middle"
         self.pasos.append({"action": "click", "x": int(x), "y": int(y), "button": boton, "clicks": 1})
+        if self.on_click_grabado:
+            self.on_click_grabado()
 
     def agregar_paso_campo(self, columna: str, formato: Optional[str] = None):
         valor = "{{" + columna + (f":{formato}" if formato else "") + "}}"

@@ -6,6 +6,8 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
+from pynput import keyboard
+
 from ..core.excel_utils import columnas_disponibles, columnas_faltantes, leer_dataframe, previsualizar_fila
 from ..core.player import Player
 from .widgets import FUENTE_NORMAL, boton_grande
@@ -21,6 +23,10 @@ class VentanaEjecutar(tk.Toplevel):
         self.player = None
         self.hilo = None
         self.cola_log = queue.Queue()
+        # Escucha global (funciona aunque el foco esté en otra ventana,
+        # porque durante la reproducción el mouse/teclado controla la app
+        # de destino, no esta ventana) para poder pausar de emergencia.
+        self._listener_pausa = None
 
         self.var_dry = tk.BooleanVar(value=False)
         self.var_fila_inicio = tk.IntVar(value=0)
@@ -53,6 +59,12 @@ class VentanaEjecutar(tk.Toplevel):
         self.boton_reproducir.pack(side="left", padx=4)
         boton_grande(botones, "⏸ Pausar/Reanudar", self._pausar_reanudar).pack(side="left", padx=4)
         boton_grande(botones, "🛑 Detener", self._detener).pack(side="left", padx=4)
+
+        tk.Label(
+            self,
+            text="Tip: la tecla Pausa/Break del teclado pausa o reanuda la ejecución aunque el foco esté en otra ventana.",
+            font=FUENTE_NORMAL,
+        ).pack(anchor="w", padx=12)
 
         self.log = tk.Text(self, height=10, font=FUENTE_NORMAL)
         self.log.pack(fill="both", expand=True, padx=12, pady=(0, 12))
@@ -132,9 +144,27 @@ class VentanaEjecutar(tk.Toplevel):
                 self.player.reproducir()
             except Exception as e:
                 self._encolar(f"❌ Error: {e}")
+            finally:
+                self._detener_hotkey_pausa()
 
+        self._iniciar_hotkey_pausa()
         self.hilo = threading.Thread(target=_correr, daemon=True)
         self.hilo.start()
+
+    def _iniciar_hotkey_pausa(self):
+        if self._listener_pausa is not None:
+            return
+        self._listener_pausa = keyboard.Listener(on_press=self._on_tecla_global)
+        self._listener_pausa.start()
+
+    def _detener_hotkey_pausa(self):
+        if self._listener_pausa is not None:
+            self._listener_pausa.stop()
+            self._listener_pausa = None
+
+    def _on_tecla_global(self, key):
+        if key == keyboard.Key.pause:
+            self._pausar_reanudar()
 
     def _pausar_reanudar(self):
         if not self.player:

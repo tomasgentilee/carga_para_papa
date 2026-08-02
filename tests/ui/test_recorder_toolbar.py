@@ -167,49 +167,58 @@ def test_marcar_tecla_abre_ventana_con_un_boton_por_cada_tecla_comun():
         root.destroy()
 
 
-def test_click_dentro_de_la_ventana_del_grabador_no_se_graba():
+def test_click_sin_marcar_no_se_graba():
     root = tk.Tk()
     root.withdraw()
     try:
         ventana = VentanaGrabador(root, columnas_excel=[], iniciar_grabacion_mouse=False)
-        ventana.update_idletasks()
-        x = ventana.winfo_rootx() + 5
-        y = ventana.winfo_rooty() + 5
-        ventana.recorder._on_click(x, y, mouse.Button.left, True)
+        ventana.recorder._on_click(123, 456, mouse.Button.left, True)
         assert ventana.recorder.obtener_pasos() == []
     finally:
         root.destroy()
 
 
-def test_click_fuera_de_la_ventana_del_grabador_si_se_graba():
+def test_marcar_click_arma_el_grabador_y_muestra_estado():
     root = tk.Tk()
     root.withdraw()
     try:
         ventana = VentanaGrabador(root, columnas_excel=[], iniciar_grabacion_mouse=False)
-        ventana.update_idletasks()
-        x = ventana.winfo_rootx() + ventana.winfo_width() + 500
-        y = ventana.winfo_rooty() + ventana.winfo_height() + 500
-        ventana.recorder._on_click(x, y, mouse.Button.left, True)
+        ventana._marcar_click()
+        assert ventana.recorder.armado is True
+        assert ventana.var_estado.get() != ""
+    finally:
+        root.destroy()
+
+
+def test_click_capturado_tras_marcar_refresca_lista_y_limpia_estado():
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = VentanaGrabador(root, columnas_excel=[], iniciar_grabacion_mouse=False)
+        ventana._marcar_click()
+        ventana.recorder._on_click(123, 456, mouse.Button.left, True)
+        ventana._procesar_cola_clicks()
+
         assert ventana.recorder.obtener_pasos() == [
-            {"action": "click", "x": x, "y": y, "button": "left", "clicks": 1}
+            {"action": "click", "x": 123, "y": 456, "button": "left", "clicks": 1}
         ]
+        assert ventana.lista_pasos.get(0) == "Clic left en (123, 456)"
+        assert ventana.var_estado.get() == ""
     finally:
         root.destroy()
 
 
-def test_click_dentro_de_dialogo_marcar_campo_no_se_graba():
+def test_segundo_click_sin_volver_a_marcar_no_se_graba():
     root = tk.Tk()
     root.withdraw()
     try:
-        ventana = VentanaGrabador(root, columnas_excel=["Marca"], iniciar_grabacion_mouse=False)
-        antes = set(ventana.winfo_children())
-        ventana._marcar_campo()
-        dialogo = [w for w in ventana.winfo_children() if w not in antes][0]
-        dialogo.update_idletasks()
-        x = dialogo.winfo_rootx() + 5
-        y = dialogo.winfo_rooty() + 5
-        ventana.recorder._on_click(x, y, mouse.Button.left, True)
-        assert ventana.recorder.obtener_pasos() == []
+        ventana = VentanaGrabador(root, columnas_excel=[], iniciar_grabacion_mouse=False)
+        ventana._marcar_click()
+        ventana.recorder._on_click(123, 456, mouse.Button.left, True)
+        ventana.recorder._on_click(789, 10, mouse.Button.left, True)
+        assert ventana.recorder.obtener_pasos() == [
+            {"action": "click", "x": 123, "y": 456, "button": "left", "clicks": 1}
+        ]
     finally:
         root.destroy()
 
