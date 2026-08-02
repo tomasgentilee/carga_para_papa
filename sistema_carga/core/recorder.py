@@ -1,6 +1,6 @@
 """Graba los pasos de una categoría nueva: clicks de mouse automáticos +
 pasos insertados manualmente desde los botones de la toolbar."""
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from pynput import mouse
 
@@ -8,6 +8,9 @@ class GuiRecorder:
     def __init__(self):
         self.pasos: List[Dict] = []
         self._mouse_listener: Optional[mouse.Listener] = None
+        # Permite que la UI marque zonas (p. ej. la propia ventana del
+        # grabador) donde los clicks no deben grabarse como pasos.
+        self.debe_ignorar_click: Optional[Callable[[int, int], bool]] = None
 
     def iniciar(self):
         self._mouse_listener = mouse.Listener(on_click=self._on_click)
@@ -20,6 +23,8 @@ class GuiRecorder:
 
     def _on_click(self, x, y, button, pressed):
         if not pressed:
+            return
+        if self.debe_ignorar_click and self.debe_ignorar_click(x, y):
             return
         boton = "left"
         if button == mouse.Button.right:

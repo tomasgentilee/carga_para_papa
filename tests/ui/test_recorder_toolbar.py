@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import ttk
 
+from pynput import mouse
+
 from sistema_carga.ui.recorder_toolbar import TECLAS_COMUNES, VentanaGrabador
 
 
@@ -161,6 +163,53 @@ def test_marcar_tecla_abre_ventana_con_un_boton_por_cada_tecla_comun():
 
         botones[0].invoke()
         assert ventana.recorder.obtener_pasos() == [{"action": "key", "value": TECLAS_COMUNES[0]}]
+    finally:
+        root.destroy()
+
+
+def test_click_dentro_de_la_ventana_del_grabador_no_se_graba():
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = VentanaGrabador(root, columnas_excel=[], iniciar_grabacion_mouse=False)
+        ventana.update_idletasks()
+        x = ventana.winfo_rootx() + 5
+        y = ventana.winfo_rooty() + 5
+        ventana.recorder._on_click(x, y, mouse.Button.left, True)
+        assert ventana.recorder.obtener_pasos() == []
+    finally:
+        root.destroy()
+
+
+def test_click_fuera_de_la_ventana_del_grabador_si_se_graba():
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = VentanaGrabador(root, columnas_excel=[], iniciar_grabacion_mouse=False)
+        ventana.update_idletasks()
+        x = ventana.winfo_rootx() + ventana.winfo_width() + 500
+        y = ventana.winfo_rooty() + ventana.winfo_height() + 500
+        ventana.recorder._on_click(x, y, mouse.Button.left, True)
+        assert ventana.recorder.obtener_pasos() == [
+            {"action": "click", "x": x, "y": y, "button": "left", "clicks": 1}
+        ]
+    finally:
+        root.destroy()
+
+
+def test_click_dentro_de_dialogo_marcar_campo_no_se_graba():
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = VentanaGrabador(root, columnas_excel=["Marca"], iniciar_grabacion_mouse=False)
+        antes = set(ventana.winfo_children())
+        ventana._marcar_campo()
+        dialogo = [w for w in ventana.winfo_children() if w not in antes][0]
+        dialogo.update_idletasks()
+        x = dialogo.winfo_rootx() + 5
+        y = dialogo.winfo_rooty() + 5
+        ventana.recorder._on_click(x, y, mouse.Button.left, True)
+        assert ventana.recorder.obtener_pasos() == []
     finally:
         root.destroy()
 
