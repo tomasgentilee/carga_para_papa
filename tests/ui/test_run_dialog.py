@@ -80,6 +80,52 @@ def test_previsualizar_muestra_texto_y_habilita_reproducir(monkeypatch):
         root.destroy()
 
 
+def test_previsualizar_usa_la_fila_de_inicio_elegida(monkeypatch):
+    df = pd.DataFrame([{"Marca": "A"}, {"Marca": "B"}, {"Marca": "C"}])
+    monkeypatch.setattr(run_dialog, "leer_dataframe", lambda path: df)
+
+    filas_recibidas = []
+    monkeypatch.setattr(
+        run_dialog, "previsualizar_fila",
+        lambda pasos, fila: filas_recibidas.append(fila) or [fila["Marca"]],
+    )
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = run_dialog.VentanaEjecutar(root, _categoria())
+        ventana.excel_path = "datos.xlsx"
+        ventana.var_fila_inicio.set(2)
+        ventana._previsualizar()
+
+        assert filas_recibidas == [{"Marca": "C"}]
+        assert "C" in ventana.texto_previa.get("1.0", "end")
+    finally:
+        root.destroy()
+
+
+def test_previsualizar_fila_de_inicio_fuera_de_rango_muestra_aviso(monkeypatch):
+    df = pd.DataFrame([{"Marca": "A"}, {"Marca": "B"}])
+    monkeypatch.setattr(run_dialog, "leer_dataframe", lambda path: df)
+
+    avisos = []
+    monkeypatch.setattr(run_dialog.messagebox, "showwarning", lambda titulo, msg: avisos.append(msg))
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = run_dialog.VentanaEjecutar(root, _categoria())
+        ventana.excel_path = "datos.xlsx"
+        ventana.var_fila_inicio.set(5)
+        ventana._previsualizar()
+
+        assert avisos
+        assert ventana.previsualizado is False
+        assert str(ventana.boton_reproducir.cget("state")) == "disabled"
+    finally:
+        root.destroy()
+
+
 def test_reproducir_sin_previsualizar_muestra_aviso_y_no_arranca(monkeypatch):
     avisos = []
     monkeypatch.setattr(run_dialog.messagebox, "showwarning", lambda titulo, msg: avisos.append(msg))

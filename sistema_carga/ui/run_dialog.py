@@ -108,8 +108,15 @@ class VentanaEjecutar(tk.Toplevel):
         if df.empty:
             messagebox.showwarning("Sin datos", "El Excel elegido no tiene filas de datos.")
             return
-        primera_fila = {col: df.loc[0, col] for col in df.columns}
-        textos = previsualizar_fila(self.categoria.pasos, primera_fila)
+        indice = self.var_fila_inicio.get()
+        if indice < 0 or indice >= len(df):
+            messagebox.showwarning(
+                "Fila fuera de rango",
+                f"El Excel tiene {len(df)} filas de datos; 'Empezar desde fila' tiene que estar entre 0 y {len(df) - 1}.",
+            )
+            return
+        fila = {col: df.loc[indice, col] for col in df.columns}
+        textos = previsualizar_fila(self.categoria.pasos, fila)
 
         self.texto_previa.config(state="normal")
         self.texto_previa.delete("1.0", "end")

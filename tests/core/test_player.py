@@ -44,6 +44,23 @@ def test_player_respeta_fila_inicio_y_limite(tmp_path):
     assert not any("'A'" in m for m in mensajes)
     assert not any("'C'" in m for m in mensajes)
 
+def test_player_loguea_el_numero_de_fila_real_cuando_hay_fila_inicio(tmp_path):
+    # Si arranca desde la fila 1 (0-indexada, la "B"), el log tiene que
+    # mostrar "Fila 2/3" y "Fila 3/3" -- no reiniciar el contador a 1, porque
+    # eso hace parecer que "empezar desde fila" no tuvo ningún efecto.
+    path = _crear_excel(tmp_path, [{"Marca": "A"}, {"Marca": "B"}, {"Marca": "C"}])
+    mensajes = []
+    player = Player(
+        PASOS_SIMPLES, path, dry=True, countdown=0, delay_entre_filas=0,
+        fila_inicio=1, log=mensajes.append,
+    )
+
+    player.reproducir()
+
+    assert any("Fila 2/3" in m for m in mensajes)
+    assert any("Fila 3/3" in m for m in mensajes)
+    assert not any("Fila 1/3" in m for m in mensajes)
+
 
 def test_player_avisa_columnas_faltantes(tmp_path):
     path = _crear_excel(tmp_path, [{"OtraColumna": "X"}])

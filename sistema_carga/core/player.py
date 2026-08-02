@@ -26,11 +26,13 @@ class Player:
         self.dry = dry
         self.log = log
         self.countdown = countdown
+        self.fila_inicio = fila_inicio
 
         self.pausado = False
         self.abortado = False
 
         self.df = leer_dataframe(excel_path, sheet=sheet)
+        self.total_filas_excel = len(self.df)
         if fila_inicio > 0:
             self.df = self.df.iloc[fila_inicio:].reset_index(drop=True)
         if limite is not None:
@@ -76,8 +78,9 @@ class Player:
                 break
             self._esperar_si_pausado()
             idx = i + 1
+            numero_fila_excel = self.fila_inicio + idx
 
-            self.log(f"→ Fila {idx}/{total}")
+            self.log(f"→ Fila {numero_fila_excel}/{self.total_filas_excel}")
             for paso in self.pasos:
                 self._esperar_si_pausado()
                 if self.abortado:
