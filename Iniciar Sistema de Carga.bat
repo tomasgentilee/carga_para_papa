@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-pipenv run pythonw -m sistema_carga.app
+"C:\Users\Tomas\.virtualenvs\carga_para_papa-vLmmgBd6\Scripts\pythonw.exe" -m sistema_carga.app
