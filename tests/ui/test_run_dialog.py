@@ -287,6 +287,35 @@ def test_tecla_pausa_global_alterna_pausar_y_reanudar():
         root.destroy()
 
 
+def test_tecla_f9_alterna_pausar_y_reanudar():
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        ventana = run_dialog.VentanaEjecutar(root, _categoria())
+
+        class PlayerFalso:
+            def __init__(self):
+                self.pausado = False
+                self.llamadas = []
+
+            def pausar(self):
+                self.pausado = True
+                self.llamadas.append("pausar")
+
+            def reanudar(self):
+                self.pausado = False
+                self.llamadas.append("reanudar")
+
+        ventana.player = PlayerFalso()
+        ventana._on_tecla_global(keyboard.Key.f9)
+        assert ventana.player.llamadas == ["pausar"]
+
+        ventana._on_tecla_global(keyboard.Key.f9)
+        assert ventana.player.llamadas == ["pausar", "reanudar"]
+    finally:
+        root.destroy()
+
+
 def test_tecla_distinta_de_pausa_no_altera_el_estado():
     root = tk.Tk()
     root.withdraw()

@@ -62,7 +62,7 @@ class VentanaEjecutar(tk.Toplevel):
 
         tk.Label(
             self,
-            text="Tip: la tecla Pausa/Break del teclado pausa o reanuda la ejecución aunque el foco esté en otra ventana.",
+            text="Tip: la tecla Pausa/Break o F9 del teclado pausa o reanuda la ejecución aunque el foco esté en otra ventana.",
             font=FUENTE_NORMAL,
         ).pack(anchor="w", padx=12)
 
@@ -170,7 +170,7 @@ class VentanaEjecutar(tk.Toplevel):
             self._listener_pausa = None
 
     def _on_tecla_global(self, key):
-        if key == keyboard.Key.pause:
+        if key == keyboard.Key.pause or key == keyboard.Key.f9:
             self._pausar_reanudar()
 
     def _pausar_reanudar(self):
