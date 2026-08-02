@@ -1,5 +1,7 @@
 import tkinter as tk
 
+import pytest
+
 import sistema_carga.app as app
 from sistema_carga.core.categories import Categoria
 
@@ -65,6 +67,53 @@ def test_abrir_ejecutar_crea_ventana_ejecutar(monkeypatch):
 
 def test_abrir_nueva_categoria_con_nombre_existente_muestra_aviso_y_no_abre_grabador(monkeypatch):
     monkeypatch.setattr(app.simpledialog, "askstring", lambda *a, **k: "Dorados")
+    monkeypatch.setattr(
+        app, "listar_categorias", lambda: [Categoria(nombre="Dorados", pasos=[{"action": "key", "value": "tab"}])]
+    )
+
+    avisos = []
+    monkeypatch.setattr(app.messagebox, "showwarning", lambda titulo, msg: avisos.append(msg))
+
+    pedidos_excel = []
+
+    abiertas = []
+
+    class GrabadorFalso:
+        def __init__(self, parent, columnas_excel, pasos_iniciales, on_terminar):
+            abiertas.append((columnas_excel, pasos_iniciales))
+
+    monkeypatch.setattr(app, "VentanaGrabador", GrabadorFalso)
+
+    guardadas = []
+    monkeypatch.setattr(app, "guardar_categoria", lambda categoria: guardadas.append(categoria))
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        controlador = app.ControladorApp(root)
+        monkeypatch.setattr(
+            controlador, "_pedir_excel_de_ejemplo", lambda: pedidos_excel.append(1) or "datos.xlsx"
+        )
+
+        controlador.abrir_nueva_categoria()
+
+        assert avisos
+        assert abiertas == []
+        assert guardadas == []
+        assert pedidos_excel == []
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize("nombre_variante", ["dorados", "DORADOS", " Dorados ", "dorados ", "  DoRados  "])
+def test_abrir_nueva_categoria_con_variante_de_nombre_existente_muestra_aviso_y_no_abre_grabador(
+    monkeypatch, nombre_variante
+):
+    # guardar_categoria persiste según _slug(nombre) (minúsculas, sin espacios de
+    # sobra), así que el chequeo de duplicados tiene que usar la misma
+    # normalización o una variante de mayúsculas/espacios pisaría el archivo
+    # existente sin avisar.
+    monkeypatch.setattr(app.simpledialog, "askstring", lambda *a, **k: nombre_variante)
     monkeypatch.setattr(
         app, "listar_categorias", lambda: [Categoria(nombre="Dorados", pasos=[{"action": "key", "value": "tab"}])]
     )

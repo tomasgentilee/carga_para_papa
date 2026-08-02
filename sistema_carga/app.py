@@ -3,7 +3,7 @@ las pantallas de grabar pasos y ejecutar categoría."""
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog
 
-from .core.categories import Categoria, guardar_categoria, listar_categorias
+from .core.categories import Categoria, _slug, guardar_categoria, listar_categorias
 from .core.excel_utils import columnas_disponibles
 from .ui.main_window import VentanaInicio
 from .ui.recorder_toolbar import VentanaGrabador
@@ -35,7 +35,7 @@ class ControladorApp:
         nombre = simpledialog.askstring("Nueva categoría", "Nombre de la categoría:")
         if not nombre:
             return
-        if any(categoria.nombre == nombre for categoria in listar_categorias()):
+        if any(_slug(categoria.nombre) == _slug(nombre) for categoria in listar_categorias()):
             messagebox.showwarning(
                 "Ya existe",
                 f"Ya existe una categoría llamada '{nombre}'. Usá 'Editar pasos' para modificarla.",
